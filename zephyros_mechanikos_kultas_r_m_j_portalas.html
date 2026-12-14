@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="lt" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZEPHYROS // Šventasis Mechanikos Kultas</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Cinzel Decorative, Cinzel, ir JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Konfigūracija -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#060304',
+                        void: '#0d0507',
+                        altar: '#16080b',
+                        blood: {
+                            DEFAULT: '#dc2626',
+                            dark: '#7f1d1d',
+                            deep: '#450a0a',
+                            glow: '#ff1e1e'
+                        },
+                        antique: {
+                            DEFAULT: '#b48a3e',
+                            light: '#e2c07d',
+                            dark: '#6e501c'
+                        }
+                    },
+                    fontFamily: {
+                        gothic: ['"Cinzel Decorative"', 'serif'],
+                        serif: ['"Cinzel"', 'serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    animation: {
+                        'spin-slow': 'spin 45s linear infinite',
+                        'spin-reverse-slow': 'spin-reverse 60s linear infinite',
+                        'pulse-crimson': 'pulseCrimson 4s ease-in-out infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        'spin-reverse': {
+                            '0%': { transform: 'rotate(360deg)' },
+                            '100%': { transform: 'rotate(0deg)' },
+                        },
+                        pulseCrimson: {
+                            '0%, 100%': { opacity: '0.6', filter: 'drop-shadow(0 0 12px rgba(220, 38, 38, 0.6))' },
+                            '50%': { opacity: '1', filter: 'drop-shadow(0 0 28px rgba(255, 30, 30, 0.95))' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Pagrindiniai tamsaus kulto stiliai */
+        body {
+            background-color: #060304;
+            color: #e5dede;
+            overflow-x: hidden;
+        }
+
+        /* Kraujo rūko ir šešėlių fonas */
+        .crimson-mist {
+            background: radial-gradient(circle at 50% 25%, rgba(153, 27, 27, 0.22) 0%, rgba(69, 10, 10, 0.08) 45%, rgba(6, 3, 4, 1) 80%);
+        }
+
+        .altar-card {
+            background: linear-gradient(145deg, rgba(22, 8, 11, 0.92) 0%, rgba(10, 4, 5, 0.98) 100%);
+            border: 1px solid rgba(180, 138, 62, 0.25);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(220, 38, 38, 0.05);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .altar-card:hover {
+            border-color: #dc2626;
+            box-shadow: 0 15px 40px -10px rgba(220, 38, 38, 0.35), inset 0 0 25px rgba(220, 38, 38, 0.15);
+            transform: translateY(-4px);
+        }
+
+        .crimson-glow-text {
+            text-shadow: 0 0 15px rgba(220, 38, 38, 0.7), 0 0 30px rgba(153, 27, 27, 0.5);
+        }
+
+        .gold-text-gradient {
+            background: linear-gradient(to right, #b48a3e, #f3d79b, #b48a3e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Individualus slankiklis (scrollbar) */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060304;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #450a0a;
+            border: 1px solid #991b1b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #dc2626;
+        }
+
+        /* Žarijų dalelių animacija */
+        #embers-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Vaško antspaudo efektas sertifikate */
+        .wax-seal {
+            background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b 60%, #450a0a 100%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(255, 200, 200, 0.3);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-blood selection:text-white relative">
+
+    <!-- Fono žarijų ir kibirkščių drobė -->
+    <canvas id="embers-canvas"></canvas>
+
+    <!-- Fono milžiniška besisukanti pentagrama -->
+    <div class="fixed inset-0 pointer-events-none flex items-center justify-center opacity-[0.04] z-0 overflow-hidden">
+        <svg class="w-[140vmax] h-[140vmax] animate-spin-reverse-slow text-blood" viewBox="0 0 500 500" fill="none" stroke="currentColor">
+            <circle cx="250" cy="250" r="240" stroke-width="2" stroke-dasharray="10 5" />
+            <circle cx="250" cy="250" r="210" stroke-width="4" />
+            <polygon points="250,40 373,420 50,185 450,185 127,420" stroke-width="3" />
+            <circle cx="250" cy="250" r="95" stroke-width="2" />
+        </svg>
+    </div>
+
+    <!-- Viršutinė Navigacija -->
+    <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-blood-dark/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Kulto Logotipas -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 relative flex items-center justify-center">
+                    <svg class="w-10 h-10 text-blood group-hover:text-blood-glow transition-colors animate-spin-slow" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+                        <circle cx="50" cy="50" r="42" />
+                        <polygon points="50,8 75,84 10,37 90,37 25,84" stroke-linejoin="round" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-gothic text-xl sm:text-2xl tracking-wider text-white block leading-none">ZEPHYROS</span>
+                    <span class="font-mono text-[10px] tracking-[0.25em] text-blood uppercase">FTC Mechanikos Kultas</span>
+                </div>
+            </a>
+
+            <!-- Navigacijos nuorodos -->
+            <nav class="hidden md:flex items-center gap-8 font-serif text-sm tracking-widest uppercase">
+                <a href="#dogma" class="text-stone-300 hover:text-blood transition-colors">Šventoji Dogma</a>
+                <a href="#ritualai" class="text-stone-300 hover:text-blood transition-colors">Aukų Altorius</a>
+                <a href="#globos-pakopos" class="text-stone-300 hover:text-blood transition-colors">Globos Pakopos</a>
+            </nav>
+
+            <!-- Aukojimo Krepšelio Mygtukas -->
+            <button onclick="toggleCart()" class="relative flex items-center gap-2.5 bg-blood-deep/80 hover:bg-blood border border-blood text-white px-4 py-2.5 rounded-lg font-serif text-xs sm:text-sm tracking-wider uppercase transition-all shadow-[0_0_15px_rgba(220,38,38,0.4)]">
+                <svg class="w-5 h-5 text-antique-light" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                </svg>
+                <span class="hidden sm:inline">Aukų Krepšelis</span>
+                <span id="cart-badge" class="bg-black text-blood-glow border border-blood font-mono text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Pagrindinis Hero Skyrius -->
+    <section class="relative z-10 min-h-[90vh] flex flex-col items-center justify-center text-center px-4 py-16 crimson-mist border-b border-blood-dark/30">
+        <!-- Centrinis Animuotas Krumpliaračio-Pentagramos Simbolis -->
+        <div class="relative w-56 h-56 sm:w-72 sm:h-72 mb-8 flex items-center justify-center animate-float">
+            <!-- Išorinis besisukantis krumpliaratis -->
+            <svg class="absolute inset-0 w-full h-full text-antique/40 animate-spin-slow" viewBox="0 0 200 200" fill="none" stroke="currentColor">
+                <circle cx="100" cy="100" r="92" stroke-width="1.5" stroke-dasharray="6 4" />
+                <circle cx="100" cy="100" r="84" stroke-width="1" />
+                <!-- Krumpliaračio dantys -->
+                <g stroke-width="4" stroke-linecap="square">
+                    <line x1="100" y1="2" x2="100" y2="12" />
+                    <line x1="100" y1="188" x2="100" y2="198" />
+                    <line x1="2" y1="100" x2="12" y2="100" />
+                    <line x1="188" y1="100" x2="198" y2="100" />
+                    <line x1="31" y1="31" x2="38" y2="38" />
+                    <line x1="162" y1="162" x2="169" y2="169" />
+                    <line x1="169" y1="31" x2="162" y2="38" />
+                    <line x1="38" y1="162" x2="31" y2="169" />
+                </g>
+            </svg>
+
+            <!-- Vidinė švytinti raudona pentagrama -->
+            <svg class="w-44 h-44 sm:w-56 sm:h-56 text-blood animate-pulse-crimson" viewBox="0 0 200 200" fill="none" stroke="currentColor">
+                <circle cx="100" cy="100" r="76" stroke-width="3" />
+                <circle cx="100" cy="100" r="70" stroke-width="1" stroke-opacity="0.6" />
+                <!-- Pentagramos žvaigždė -->
+                <polygon points="100,24 145,162 28,77 172,77 55,162" stroke-width="3.5" stroke-linejoin="round" fill="rgba(220, 38, 38, 0.08)" />
+                <!-- Centrinė mechaninė akis / varžtas -->
+                <circle cx="100" cy="100" r="14" stroke-width="2.5" fill="#060304" />
+                <circle cx="100" cy="100" r="5" fill="#ff1e1e" />
+            </svg>
+        </div>
+
+        <div class="max-w-4xl mx-auto">
+            <p class="font-mono text-xs sm:text-sm tracking-[0.35em] text-antique-light uppercase mb-4">
+                // FIRST TECH CHALLENGE // GELEŽIES BROLIAI //
+            </p>
+            <h1 class="font-gothic text-4xl sm:text-6xl md:text-7xl font-black tracking-wider text-white crimson-glow-text mb-6 leading-tight">
+                ZEPHYROS<br>
+                <span class="text-blood text-2xl sm:text-4xl md:text-5xl block mt-2">MECHANIKOS KULTAS</span>
+            </h1>
+            <p class="font-serif text-base sm:text-xl text-stone-300 max-w-2xl mx-auto leading-relaxed mb-10">
+                Silpnas yra kūnas, bet amžinas yra aliuminio profilis ir bešepetėlinis variklis. 
+                Prisijunkite prie slaptojo rėmėjų rato, paaukokite finansinę energiją ir leiskite mūsų inžinieriams atlikti šventuosius ritualus jūsų verslo garbei.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#ritualai" class="w-full sm:w-auto px-8 py-4 bg-blood hover:bg-blood-glow text-white font-serif font-bold tracking-[0.2em] uppercase rounded-lg shadow-[0_0_25px_rgba(220,38,38,0.6)] hover:shadow-[0_0_35px_rgba(255,30,30,0.9)] transition-all transform hover:scale-105">
+                    Pateikti Auką
+                </a>
+                <a href="#dogma" class="w-full sm:w-auto px-8 py-4 bg-void/80 hover:bg-altar text-antique-light border border-antique/50 hover:border-antique font-serif tracking-[0.15em] uppercase rounded-lg transition-all">
+                    Skaityti Šventąją Dogmą
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Šventoji Dogma (Apie Komandą) -->
+    <section id="dogma" class="relative z-10 py-20 px-4 max-w-6xl mx-auto border-b border-blood-dark/30">
+        <div class="text-center mb-14">
+            <span class="font-mono text-xs tracking-[0.3em] text-blood uppercase">I SKYRIUS // MŪSŲ TIKĖJIMAS</span>
+            <h2 class="font-gothic text-3xl sm:text-4xl text-white mt-2">Šventoji Zephyros Dogma</h2>
+            <div class="w-24 h-0.5 bg-gradient-to-r from-transparent via-blood to-transparent mx-auto mt-4"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="altar-card p-8 rounded-xl relative overflow-hidden">
+                <div class="text-blood font-gothic text-4xl mb-4 opacity-80">I.</div>
+                <h3 class="font-serif text-xl font-bold text-antique-light mb-3">Servo Variklių Krikštas</h3>
+                <p class="text-stone-400 text-sm leading-relaxed">
+                    Kiekvienas „Zephyros“ robotas gimsta tamsiose dirbtuvėse per litavimo dūmus ir kodo mantras. Mūsų tikslas – sutriuškinti varžovus FTC arenoje ir išaukštinti tikrąją inžinerijos dvasią.
+                </p>
+            </div>
+
+            <div class="altar-card p-8 rounded-xl relative overflow-hidden">
+                <div class="text-blood font-gothic text-4xl mb-4 opacity-80">II.</div>
+                <h3 class="font-serif text-xl font-bold text-antique-light mb-3">Aukos Kaina</h3>
+                <p class="text-stone-400 text-sm leading-relaxed">
+                    Neodimis, LiPo baterijos, CNC detalės ir kelionės į čempionatus reikalauja ne tik prakaito, bet ir žemiškų pinigų. Jūsų parama tampa tiesiogine gyvybine energija mūsų mechanizmui.
+                </p>
+            </div>
+
+            <div class="altar-card p-8 rounded-xl relative overflow-hidden">
+                <div class="text-blood font-gothic text-4xl mb-4 opacity-80">III.</div>
+                <h3 class="font-serif text-xl font-bold text-antique-light mb-3">Amžinasis Atlygis</h3>
+                <p class="text-stone-400 text-sm leading-relaxed">
+                    Už jūsų dosnumą „Zephyros“ dvasininkai atliks mistinius robotikos ritualus: nuo šventojo tepalo pašventinimo iki iškilmingų mechaninių mišių jūsų įmonės sėkmei.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Aukų Altorius: Ritualinės Paslaugos -->
+    <section id="ritualai" class="relative z-10 py-20 px-4 max-w-7xl mx-auto">
+        <div class="text-center mb-16">
+            <span class="font-mono text-xs tracking-[0.3em] text-blood uppercase">II SKYRIUS // RINKITĖS APEIGAS</span>
+            <h2 class="font-gothic text-3xl sm:text-5xl text-white mt-2 crimson-glow-text">Aukų Altorius</h2>
+            <p class="font-serif text-stone-400 max-w-2xl mx-auto mt-4 text-sm sm:text-base">
+                Pasirinkite vieną ar kelis šventuosius ritualus. Kiekviena auka dokumentuojama vaizdo įrašu, o jūsų vardas įrašomas į „Zephyros“ geležinę kroniką.
+            </p>
+        </div>
+
+        <!-- Ritualų Tinklelis -->
+        <div id="rituals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Kortelės generuojamos per JS, kad būtų lengva valdyti krepšelį -->
+        </div>
+    </section>
+
+    <!-- Globos Pakopos (Didieji Paktai) -->
+    <section id="globos-pakopos" class="relative z-10 py-20 px-4 max-w-7xl mx-auto border-t border-blood-dark/30">
+        <div class="text-center mb-16">
+            <span class="font-mono text-xs tracking-[0.3em] text-antique-light uppercase">III SKYRIUS // AUKŠČIAUSIOJI BENDRYSTĖ</span>
+            <h2 class="font-gothic text-3xl sm:text-4xl text-white mt-2">Didieji Globos Paktai</h2>
+            <p class="font-serif text-stone-400 max-w-2xl mx-auto mt-3 text-sm sm:text-base">
+                Įmonėms ir mecenatams, trokštantiems ilgalaikės šlovės ant mūsų roboto šarvų bei komandos apdarų.
+            </p>
+        </div>
+
+        <div id="tiers-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            <!-- Pakopos generuojamos per JS -->
+        </div>
+    </section>
+
+    <!-- Poraštė (Footer) -->
+    <footer class="relative z-10 bg-void border-t border-blood-dark/50 py-12 px-4 mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+            <div>
+                <div class="font-gothic text-xl text-white tracking-wider">ZEPHYROS // FTC ROBOTICS</div>
+                <p class="font-mono text-xs text-stone-500 mt-1">
+                    Šventovės koordinatės: Lietuva // El. paštas: <span class="text-stone-300">aukos@zephyros-ftc.lt</span>
+                </p>
+            </div>
+            <div class="max-w-md text-xs text-stone-500 font-mono leading-relaxed">
+                * Pastaba: Tai yra satyrinė, teatralizuota FTC robotikos komandos „Zephyros“ rėmimo svetainė. Visos surinktos aukos skiriamos komandos varikliams, detalių gamybai ir varžyboms. Jokių tikrų tamsiųjų jėgų neiškviečiame (išskyrus trumpąjį jungimą).
+            </div>
+        </div>
+    </footer>
+
+    <!-- Šoninis Aukų Krepšelis (Drawer) -->
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <aside id="cart-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[440px] bg-void border-l border-blood z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-[-15px_0_40px_rgba(220,38,38,0.25)]">
+        <div class="p-6 border-b border-blood-dark/50 flex items-center justify-between bg-altar">
+            <div class="flex items-center gap-2">
+                <span class="text-blood text-xl">⛧</span>
+                <h3 class="font-gothic text-xl text-white tracking-wide">Aukojimo Krepšelis</h3>
+            </div>
+            <button onclick="toggleCart()" class="text-stone-400 hover:text-white p-2 rounded-lg hover:bg-blood-deep/50 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Pasirinktų ritualų sąrašas -->
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-4">
+            <!-- Užpildoma per JS -->
+        </div>
+
+        <!-- Krepšelio apačia -->
+        <div class="p-6 border-t border-blood-dark/60 bg-altar space-y-4">
+            <div class="flex items-center justify-between font-serif">
+                <span class="text-stone-300 uppercase tracking-wider text-sm">Bendra Aukos Suma:</span>
+                <span id="cart-total" class="text-2xl font-bold text-blood-glow font-mono">€0</span>
+            </div>
+            <button id="proceed-pact-btn" onclick="openPactModal()" disabled class="w-full py-4 bg-blood hover:bg-blood-glow disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed text-white font-serif font-bold tracking-[0.15em] uppercase rounded-lg shadow-[0_0_20px_rgba(220,38,38,0.5)] transition-all">
+                Sudaryti Šventąjį Paktą
+            </button>
+        </div>
+    </aside>
+
+    <!-- Pakto Pasirašymo ir Sertifikato Modalas -->
+    <div id="pact-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-void border-2 border-blood rounded-2xl max-w-2xl w-full p-6 sm:p-10 relative shadow-[0_0_50px_rgba(220,38,38,0.4)] my-8">
+            <button onclick="closePactModal()" class="absolute top-4 right-4 text-stone-400 hover:text-white p-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- 1 Žingsnis: Duomenų įvedimas -->
+            <div id="pact-form-step">
+                <div class="text-center mb-6">
+                    <span class="text-blood text-3xl block mb-1">⛧</span>
+                    <h3 class="font-gothic text-2xl sm:text-3xl text-white">Kraujo ir Geležies Paktas</h3>
+                    <p class="font-serif text-stone-400 text-sm mt-2">
+                        Įrašykite savo įmonės arba garbingojo rėmėjo vardą, kad „Zephyros“ žyniai galėtų pradėti apeigas.
+                    </p>
+                </div>
+
+                <form id="pact-form" onsubmit="signPact(event)" class="space-y-5">
+                    <div>
+                        <label class="block font-serif text-xs uppercase tracking-widest text-antique-light mb-2">
+                            Globėjo / Įmonės Vardas *
+                        </label>
+                        <input type="text" id="sponsor-name" required placeholder="Pvz.: UAB Kibernetinė Kalvė" 
+                            class="w-full bg-obsidian border border-blood-dark focus:border-blood rounded-lg px-4 py-3 text-white font-mono text-sm focus:outline-none focus:ring-1 focus:ring-blood">
+                    </div>
+
+                    <div>
+                        <label class="block font-serif text-xs uppercase tracking-widest text-antique-light mb-2">
+                            El. Paštas (Ritualo vaizdo įrašui atsiųsti) *
+                        </label>
+                        <input type="email" id="sponsor-email" required placeholder="vadovas@imone.lt" 
+                            class="w-full bg-obsidian border border-blood-dark focus:border-blood rounded-lg px-4 py-3 text-white font-mono text-sm focus:outline-none focus:ring-1 focus:ring-blood">
+                    </div>
+
+                    <div>
+                        <label class="block font-serif text-xs uppercase tracking-widest text-antique-light mb-2">
+                            Specialus Prašymas ar Palaiminimo Objektas (Nebūtina)
+                        </label>
+                        <textarea id="sponsor-note" rows="2" placeholder="Pvz.: Pašventinkite mūsų naują serverį arba paminėkite direktorių Joną giesmėje..." 
+                            class="w-full bg-obsidian border border-blood-dark focus:border-blood rounded-lg px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:ring-1 focus:ring-blood"></textarea>
+                    </div>
+
+                    <div class="bg-altar border border-blood-dark/60 rounded-lg p-4">
+                        <div class="text-xs font-mono text-stone-400 uppercase mb-2">Pasirinktos apeigos:</div>
+                        <ul id="modal-summary-list" class="text-sm font-serif text-stone-200 space-y-1 mb-3"></ul>
+                        <div class="border-t border-blood-dark/50 pt-2 flex justify-between items-center font-bold">
+                            <span class="font-serif text-antique-light text-sm">Aukos vertė:</span>
+                            <span id="modal-total-price" class="font-mono text-xl text-blood-glow">€0</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 bg-gradient-to-r from-blood-dark via-blood to-blood-dark hover:from-blood hover:to-blood-glow text-white font-gothic text-lg tracking-widest uppercase rounded-lg shadow-[0_0_25px_rgba(220,38,38,0.6)] transition-all">
+                        Pasirašyti Paktą Krauju
+                    </button>
+                </form>
+            </div>
+
+            <!-- 2 Žingsnis: Sugeneruotas Šventasis Sertifikatas -->
+            <div id="pact-certificate-step" class="hidden">
+                <div id="certificate-card" class="bg-obsidian border-2 border-antique p-6 sm:p-8 rounded-xl relative overflow-hidden text-center">
+                    <!-- Kampiniai ornamentai -->
+                    <div class="absolute top-2 left-2 text-antique/50 text-xl">╔</div>
+                    <div class="absolute top-2 right-2 text-antique/50 text-xl">╗</div>
+                    <div class="absolute bottom-2 left-2 text-antique/50 text-xl">╚</div>
+                    <div class="absolute bottom-2 right-2 text-antique/50 text-xl">╝</div>
+
+                    <p class="font-mono text-[10px] tracking-[0.35em] text-blood uppercase mb-2">
+                        OFICIALUS MECHANIKOS KULTO LIUDIJIMAS
+                    </p>
+                    <h4 class="font-gothic text-2xl sm:text-3xl gold-text-gradient mb-4">
+                        Šventasis Globos Sertifikatas
+                    </h4>
+
+                    <p class="font-serif text-xs sm:text-sm text-stone-400 max-w-md mx-auto leading-relaxed">
+                        Šiuo raštu „Zephyros“ FTC robotikos brolija patvirtina, kad garbingasis rėmėjas
+                    </p>
+
+                    <div id="cert-sponsor-name" class="font-gothic text-2xl sm:text-3xl text-white crimson-glow-text my-4 py-2 border-y border-blood-dark/60">
+                        Vardas
+                    </div>
+
+                    <p class="font-serif text-xs sm:text-sm text-stone-300 mb-3">
+                        paaukojo <span id="cert-amount" class="font-mono font-bold text-blood-glow">€0</span> šventosios geležies labui ir užsitarnavo šias apeigas:
+                    </p>
+
+                    <div id="cert-rituals" class="font-mono text-xs text-antique-light bg-altar/80 border border-antique/30 rounded-lg p-3 mb-6 max-w-md mx-auto">
+                    </div>
+
+                    <!-- Vaško Antspaudas ir Parašas -->
+                    <div class="flex flex-col sm:flex-row items-center justify-around gap-6 mt-6 pt-4 border-t border-stone-800">
+                        <div class="text-left font-mono text-[11px] text-stone-400">
+                            <div>Data: <span id="cert-date" class="text-stone-200"></span></div>
+                            <div>Pakto ID: <span id="cert-id" class="text-blood"></span></div>
+                            <div class="mt-2 font-serif italic text-antique-light">„Per dūmus ir kodą į pergalę.“</div>
+                        </div>
+
+                        <!-- Raudonas vaško antspaudas su pentagrama -->
+                        <div class="w-20 h-20 rounded-full wax-seal flex items-center justify-center border-2 border-blood-glow/50 transform -rotate-12 select-none">
+                            <svg class="w-12 h-12 text-amber-200/90" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4">
+                                <circle cx="50" cy="50" r="44" />
+                                <polygon points="50,8 75,84 10,37 90,37 25,84" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-col sm:flex-row gap-3">
+                    <button onclick="copyCertificateText()" class="flex-1 py-3 bg-altar hover:bg-blood-deep border border-antique text-antique-light font-serif text-xs sm:text-sm uppercase tracking-wider rounded-lg transition-all">
+                        Kopijuoti Pakto Išrašą
+                    </button>
+                    <button onclick="resetAndCloseModal()" class="flex-1 py-3 bg-blood hover:bg-blood-glow text-white font-serif text-xs sm:text-sm uppercase tracking-wider rounded-lg transition-all">
+                        Uždaryti Šventovę
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pranešimų juosta (Toast Notification vietoj alert) -->
+    <div id="toast-message" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 translate-y-24 opacity-0 transition-all duration-300 z-50 bg-altar border border-blood text-white px-6 py-3 rounded-lg shadow-[0_0_25px_rgba(220,38,38,0.7)] font-serif text-sm flex items-center gap-3 pointer-events-none">
+        <span class="text-blood text-lg">⛧</span>
+        <span id="toast-text">Auka pridėta į altorių</span>
+    </div>
+
+    <script>
+        // --- DUOMENYS: Ritualinės paslaugos ir Globos pakopos ---
+        const offeringsData = [
+            {
+                id: 'tepalas',
+                category: 'ritual',
+                title: 'Auksinis Tepalo Pašventinimas',
+                subtitle: 'Krumpliaračių ir guolių patepimas',
+                price: 50,
+                badge: 'Populiariausias',
+                icon: `<svg class="w-8 h-8 text-blood" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>`,
+                description: 'Ceremoninis roboto važiuoklės patepimas šventuoju WD-40 ir ličio tepalu jūsų įmonės vardu. Visas procesas nufilmuojamas su žvakėmis ir atsiunčiamas jums kaip įrodymas.'
+            },
+            {
+                id: 'giesme',
+                category: 'ritual',
+                title: 'Sukurta Šventoji Giesmė',
+                subtitle: 'Grigališkojo ir kiber-kulto choralas',
+                price: 150,
+                badge: 'Garso Apeigos',
+                icon: `<svg class="w-8 h-8 text-blood" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>`,
+                description: 'Komandos choras sukuria, įrašo ir atlieka dramatišką lotynišką-lietuvišką giesmę, šlovinančią jūsų įmonės pavadinimą, produktus ir dosnumą mechanikos dievams.'
+            },
+            {
+                id: 'misios',
+                category: 'ritual',
+                title: 'Iškilmingos Mechaninės Mišios',
+                subtitle: 'Tiesioginė transliacija iš dirbtuvių',
+                price: 300,
+                badge: 'Didysis Ritualas',
+                icon: `<svg class="w-8 h-8 text-blood" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>`,
+                description: 'Pilna teatralizuota ceremonija prieš FTC varžybas: mantijos, LED pentagramos, litavimo dūmų smilkalai ir speciali malda už jūsų įmonės ketvirčio pelną.'
+            },
+            {
+                id: 'graviravimas',
+                category: 'tier',
+                title: 'Sigilo Išgraviravimas Ant Šarvo',
+                subtitle: 'Sidabrinis Globėjo Statusas',
+                price: 500,
+                badge: 'Globos Pakopa I',
+                icon: `<svg class="w-8 h-8 text-antique-light" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+                description: 'Jūsų įmonės logotipas (šventasis sigilas) lazeriu išgraviruojamas ant roboto aliuminio šarvų bei išspausdinamas ant kulto narių apdarų visam sezonui. Įskaičiuotas Tepalo Pašventinimas.'
+            },
+            {
+                id: 'arch-paktas',
+                category: 'tier',
+                title: 'Aukščiausiasis Kūrėjo Paktas',
+                subtitle: 'Titulinis Kulto Globėjas',
+                price: 1000,
+                badge: 'Aukščiausias Rangas',
+                icon: `<svg class="w-8 h-8 text-antique-light" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>`,
+                description: 'Visi aukščiau išvardinti ritualai (Mišios + Giesmė + Pašventinimas), didžiausias logotipas ant roboto, VIP prieiga prie komandos bokso varžybose ir teisė pavadinti vieną iš roboto manipuliatorių.'
+            }
+        ];
+
+        // Krepšelio būsena
+        let cart = [];
+
+        // --- ATVAIZDAVIMO FUNKCIJOS ---
+        function renderOfferings() {
+            const ritualsGrid = document.getElementById('rituals-grid');
+            const tiersGrid = document.getElementById('tiers-grid');
+
+            ritualsGrid.innerHTML = '';
+            tiersGrid.innerHTML = '';
+
+            offeringsData.forEach(item => {
+                const inCart = cart.find(c => c.id === item.id);
+                const cardHTML = `
+                    <div class="altar-card rounded-xl p-7 flex flex-col justify-between relative group">
+                        <div>
+                            <div class="flex items-start justify-between gap-4 mb-5">
+                                <div class="p-3 bg-obsidian border border-blood-dark/60 rounded-lg group-hover:border-blood transition-colors">
+                                    ${item.icon}
+                                </div>
+                                <span class="font-mono text-[11px] uppercase tracking-wider px-3 py-1 rounded-full bg-blood-deep/60 text-blood-glow border border-blood-dark">
+                                    ${item.badge}
+                                </span>
+                            </div>
+
+                            <h3 class="font-gothic text-xl text-white group-hover:text-blood-glow transition-colors mb-1">
+                                ${item.title}
+                            </h3>
+                            <p class="font-mono text-xs text-antique-light mb-4">${item.subtitle}</p>
+                            <p class="text-stone-400 text-sm leading-relaxed mb-6">
+                                ${item.description}
+                            </p>
+                        </div>
+
+                        <div class="pt-5 border-t border-stone-800/80 flex items-center justify-between gap-4">
+                            <div>
+                                <span class="block font-mono text-[10px] text-stone-500 uppercase">Aukos dydis</span>
+                                <span class="font-mono text-2xl font-bold text-white">€${item.price}</span>
+                            </div>
+                            <button onclick="addToCart('${item.id}')" 
+                                class="px-5 py-3 rounded-lg font-serif text-xs uppercase tracking-widest font-bold transition-all flex items-center gap-2 ${
+                                    inCart 
+                                    ? 'bg-antique-dark/40 text-antique-light border border-antique hover:bg-blood hover:text-white hover:border-blood' 
+                                    : 'bg-blood hover:bg-blood-glow text-white shadow-[0_0_15px_rgba(220,38,38,0.35)]'
+                                }">
+                                <span>${inCart ? 'Pridėti dar (+1)' : 'Pridėti į Auką'}</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                if (item.category === 'ritual') {
+                    ritualsGrid.innerHTML += cardHTML;
+                } else {
+                    tiersGrid.innerHTML += cardHTML;
+                }
+            });
+        }
+
+        // --- KREPŠELIO VALDYMAS ---
+        function addToCart(id) {
+            const product = offeringsData.find(item => item.id === id);
+            if (!product) return;
+
+            const existing = cart.find(item => item.id === id);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+
+            updateCartUI();
+            renderOfferings();
+            showToast(`„${product.title}“ įtraukta į aukų sąrašą`);
+        }
+
+        function updateQty(id, delta) {
+            const index = cart.findIndex(item => item.id === id);
+            if (index === -1) return;
+
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+
+            updateCartUI();
+            renderOfferings();
+        }
+
+        function updateCartUI() {
+            const badge = document.getElementById('cart-badge');
+            const itemsContainer = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total');
+            const proceedBtn = document.getElementById('proceed-pact-btn');
+
+            const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            badge.textContent = totalCount;
+            totalEl.textContent = `€${totalPrice}`;
+
+            if (cart.length === 0) {
+                proceedBtn.disabled = true;
+                itemsContainer.innerHTML = `
+                    <div class="text-center py-16 px-4">
+                        <div class="text-4xl text-blood-dark mb-3">⛧</div>
+                        <p class="font-serif text-stone-400 text-sm">Jūsų aukojimo altorius dar tuščias.</p>
+                        <p class="font-mono text-xs text-stone-600 mt-2">Pasirinkite apeigas arba globos paktą iš sąrašo.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            proceedBtn.disabled = false;
+            itemsContainer.innerHTML = cart.map(item => `
+                <div class="bg-obsidian border border-blood-dark/60 rounded-lg p-4 flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <h4 class="font-serif text-sm font-bold text-white">${item.title}</h4>
+                        <div class="font-mono text-xs text-antique-light mt-1">€${item.price} x ${item.qty} = <span class="text-blood-glow font-bold">€${item.price * item.qty}</span></div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-altar border border-stone-800 rounded-lg p-1">
+                        <button onclick="updateQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center text-stone-300 hover:text-blood font-bold">-</button>
+                        <span class="font-mono text-xs w-5 text-center">${item.qty}</span>
+                        <button onclick="updateQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center text-stone-300 hover:text-blood font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleCart() {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            const isClosed = drawer.classList.contains('translate-x-full');
+
+            if (isClosed) {
+                drawer.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                drawer.classList.add('translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // --- PAKTO MODALAS IR SERTIFIKATO GENERAVIMAS ---
+        function openPactModal() {
+            if (cart.length === 0) return;
+
+            toggleCart(); // Uždarome šoninį krepšelį
+            const modal = document.getElementById('pact-modal');
+            const summaryList = document.getElementById('modal-summary-list');
+            const modalTotal = document.getElementById('modal-total-price');
+
+            // Atstatome į 1 žingsnį
+            document.getElementById('pact-form-step').classList.remove('hidden');
+            document.getElementById('pact-certificate-step').classList.add('hidden');
+
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            modalTotal.textContent = `€${totalPrice}`;
+
+            summaryList.innerHTML = cart.map(item => `
+                <li class="flex justify-between">
+                    <span>• ${item.title} ${item.qty > 1 ? `(x${item.qty})` : ''}</span>
+                    <span class="font-mono text-antique-light">€${item.price * item.qty}</span>
+                </li>
+            `).join('');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePactModal() {
+            const modal = document.getElementById('pact-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function signPact(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('sponsor-name').value.trim();
+            const email = document.getElementById('sponsor-email').value.trim();
+            if (!name || !email) return;
+
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const ritualsText = cart.map(i => `${i.title}${i.qty > 1 ? ` (x${i.qty})` : ''}`).join(' • ');
+
+            // Užpildome sertifikato duomenis
+            document.getElementById('cert-sponsor-name').textContent = name;
+            document.getElementById('cert-amount').textContent = `€${totalPrice}`;
+            document.getElementById('cert-rituals').textContent = ritualsText;
+            
+            const today = new Date();
+            document.getElementById('cert-date').textContent = today.toISOString().split('T')[0];
+            document.getElementById('cert-id').textContent = 'ZPH-' + Math.floor(100000 + Math.random() * 900000);
+
+            // Perjungiame į sertifikato peržiūrą
+            document.getElementById('pact-form-step').classList.add('hidden');
+            document.getElementById('pact-certificate-step').classList.remove('hidden');
+
+            showToast('Paktas sėkmingai užantspauduotas!');
+        }
+
+        function copyCertificateText() {
+            const name = document.getElementById('cert-sponsor-name').textContent;
+            const amount = document.getElementById('cert-amount').textContent;
+            const rituals = document.getElementById('cert-rituals').textContent;
+            const pactId = document.getElementById('cert-id').textContent;
+
+            const textToCopy = `⛧ ZEPHYROS MECHANIKOS KULTAS // ŠVENTASIS GLOBOS PAKTAS ⛧\nGlobėjas: ${name}\nAuka: ${amount}\nApeigos: ${rituals}\nPakto ID: ${pactId}\n„Per dūmus ir kodą į pergalę.“`;
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = textToCopy;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+
+            showToast('Pakto išrašas nukopijuotas į iškarpinę!');
+        }
+
+        function resetAndCloseModal() {
+            cart = [];
+            updateCartUI();
+            renderOfferings();
+            document.getElementById('pact-form').reset();
+            closePactModal();
+        }
+
+        // --- PRANEŠIMŲ JUOSTA (TOAST) ---
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = message;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- KYLANČIŲ ŽARIJŲ IR KIBIRKŠČIŲ ANIMACIJA (CANVAS) ---
+        function initEmbers() {
+            const canvas = document.getElementById('embers-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let embers = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+
+            class Ember {
+                constructor() {
+                    this.reset(true);
+                }
+
+                reset(initial = false) {
+                    this.x = Math.random() * width;
+                    this.y = initial ? Math.random() * height : height + 10;
+                    this.size = Math.random() * 2.5 + 0.8;
+                    this.speedY = Math.random() * 1.1 + 0.3;
+                    this.speedX = (Math.random() - 0.5) * 0.6;
+                    this.alpha = Math.random() * 0.7 + 0.2;
+                    this.color = Math.random() > 0.3 ? '220, 38, 38' : '226, 192, 125'; // Raudona arba auksinė kibirkštis
+                }
+
+                update() {
+                    this.y -= this.speedY;
+                    this.x += this.speedX + Math.sin(this.y * 0.02) * 0.2;
+                    this.alpha -= 0.0015;
+
+                    if (this.y < -10 || this.alpha <= 0) {
+                        this.reset();
+                    }
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${this.color}, ${this.alpha})`;
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = `rgba(${this.color}, 0.8)`;
+                    ctx.fill();
+                }
+            }
+
+            const count = Math.min(60, Math.floor(width / 20));
+            for (let i = 0; i < count; i++) {
+                embers.push(new Ember());
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                embers.forEach(ember => {
+                    ember.update();
+                    ember.draw();
+                });
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+
+        // Paleidimas užsikrovus langui
+        window.onload = function() {
+            renderOfferings();
+            updateCartUI();
+            initEmbers();
+        };
+    </script>
+</body>
+</html>
